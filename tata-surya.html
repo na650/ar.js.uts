@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tata Surya 3D - AR Explorer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: #0a0a1a;
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        #stars-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .container { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        .header {
+            text-align: center;
+            padding: 30px 0 20px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,193,7,0.1);
+            margin-bottom: 30px;
+        }
+        .header .logo { font-size: 4rem; display: block; animation: floatGlow 3s ease-in-out infinite; }
+        @keyframes floatGlow { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.05); } }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #ffc107, #ff6b00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 10px 0 5px;
+        }
+        .header p { color: rgba(255,255,255,0.4); font-size: 0.85rem; letter-spacing: 1px; }
+
+        .planet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .planet-card {
+            background: rgba(255,255,255,0.04);
+            border-radius: 16px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.04);
+            backdrop-filter: blur(6px);
+        }
+        .planet-card:hover { transform: translateY(-6px) scale(1.04); background: rgba(255,193,7,0.08); border-color: rgba(255,193,7,0.2); }
+        .planet-card .icon { font-size: 2.8rem; display: block; }
+        .planet-card .name { font-size: 0.8rem; margin-top: 6px; color: rgba(255,255,255,0.7); }
+        .planet-card .badge { font-size: 0.6rem; background: rgba(255,193,7,0.1); color: #ffc107; padding: 2px 10px; border-radius: 30px; }
+        .planet-card.active { background: rgba(255,193,7,0.12); border-color: #ffc107; }
+
+        #planet-info {
+            display: none;
+            background: rgba(255,255,255,0.03);
+            border-radius: 24px;
+            padding: 25px;
+            border: 1px solid rgba(255,193,7,0.1);
+            backdrop-filter: blur(12px);
+            margin-bottom: 25px;
+            animation: fadeIn 0.6s ease;
+            text-align: center;
+        }
+        #planet-info .icon-big { font-size: 4rem; display: block; }
+        #planet-info h3 { color: #ffc107; font-size: 2rem; margin: 5px 0; }
+        #planet-info .sub { color: rgba(255,255,255,0.3); font-size: 0.8rem; letter-spacing: 2px; }
+        #planet-info .desc { color: rgba(255,255,255,0.7); margin-top: 10px; line-height: 1.8; font-size: 0.95rem; max-width: 600px; margin-left: auto; margin-right: auto; }
+        #planet-info .detail {
+            display: inline-block;
+            margin-top: 12px;
+            background: rgba(255,193,7,0.06);
+            padding: 8px 24px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.5);
+            border: 1px solid rgba(255,193,7,0.05);
+        }
+
+        #scene-container {
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid rgba(255,193,7,0.08);
+            background: #0a0a1a;
+            min-height: 400px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+        }
+        #scene-container a-scene {
+            width: 100%;
+            height: 450px;
+            display: block;
+        }
+        .loading-3d {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255,255,255,0.15);
+            font-size: 0.9rem;
+            z-index: 2;
+            pointer-events: none;
+            text-align: center;
+        }
+        .loading-3d i { font-size: 2.5rem; display: block; margin-bottom: 10px; color: rgba(255,193,7,0.2); }
+        .orbit-hint {
+            position: absolute;
+            bottom: 15px; left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.12);
+            font-size: 0.6rem;
+            background: rgba(0,0,0,0.3);
+            padding: 4px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(4px);
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .btn-back {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 40px;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #ffc107, #ff6b00);
+            color: #0B1026;
+            text-decoration: none;
+            font-weight: 700;
+            transition: all 0.3s;
+            border: none;
+            box-shadow: 0 8px 30px rgba(255,193,7,0.2);
+        }
+        .btn-back:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 12px 40px rgba(255,193,7,0.3); color: #000; }
+
+        @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+        @media (max-width: 576px) {
+            .header h1 { font-size: 1.8rem; }
+            .planet-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px; }
+            .planet-card .icon { font-size: 2rem; }
+            .planet-card .name { font-size: 0.65rem; }
+            #scene-container a-scene { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="stars-canvas"></canvas>
+
+    <div class="container">
+
+        <div class="header">
+            <span class="logo">🌌</span>
+            <h1>Tata Surya 3D</h1>
+            <p>Klik planet atau pilih dari upload marker</p>
+        </div>
+
+        <div class="planet-grid" id="planetGrid"></div>
+
+        <div id="planet-info">
+            <span class="icon-big" id="infoIcon">🌍</span>
+            <h3 id="infoNama">Bumi</h3>
+            <div class="sub" id="infoSub">Planet Ke-3</div>
+            <p class="desc" id="infoDesc">Satu-satunya planet yang diketahui memiliki kehidupan.</p>
+            <div class="detail" id="infoDetail">✨ Diameter 12.742 km · Rotasi 24 jam</div>
+        </div>
+
+        <div id="scene-container">
+            <div class="loading-3d"><i class="bi bi-cube"></i><span>Pilih planet untuk melihat 3D</span></div>
+            <div class="orbit-hint">🔄 Drag putar · Scroll zoom</div>
+        </div>
+
+        <div style="text-align:center;">
+            <a href="upload-marker.html" class="btn-back" style="background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.6); box-shadow:none;">
+                <i class="bi bi-upload me-2"></i> Upload Marker
+            </a>
+            <a href="index.html" class="btn-back"><i class="bi bi-house me-2"></i> Beranda</a>
+        </div>
+
+    </div>
+
+    <!-- ===== LIBRARY ===== -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.1.0/dist/aframe-extras.min.js"></script>
+
+    <script>
+        // ===== DATA 8 PLANET =====
+        const planets = [
+            { id: 'merkurius', nama: 'Merkurius', icon: '☿', subtitle: 'Planet Ke-1', desc: 'Planet terkecil dan terdekat dengan Matahari. Permukaannya penuh kawah.', detail: 'Diameter 4.879 km · 88 hari revolusi · 59°C siang, -180°C malam', texture: 'https://threejs.org/examples/textures/planets/mercury.jpg' },
+            { id: 'venus', nama: 'Venus', icon: '♀', subtitle: 'Planet Ke-2', desc: 'Planet terpanas dengan atmosfer tebal karbon dioksida. Terlihat terang dari Bumi.', detail: 'Diameter 12.104 km · 225 hari revolusi · Suhu rata-rata 462°C', texture: 'https://threejs.org/examples/textures/planets/venus.jpg' },
+            { id: 'bumi', nama: 'Bumi', icon: '🌍', subtitle: 'Planet Ke-3', desc: 'Satu-satunya planet yang diketahui memiliki kehidupan. 71% permukaan air.', detail: 'Diameter 12.742 km · 365 hari revolusi · 24 jam rotasi', texture: 'https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg', cloud: 'https://threejs.org/examples/textures/planets/earth_clouds_1024.png' },
+            { id: 'mars', nama: 'Mars', icon: '♂', subtitle: 'Planet Ke-4', desc: 'Planet merah dengan gunung tertinggi di Tata Surya (Olympus Mons).', detail: 'Diameter 6.779 km · 687 hari revolusi · Suhu rata-rata -65°C', texture: 'https://threejs.org/examples/textures/planets/mars.jpg' },
+            { id: 'jupiter', nama: 'Jupiter', icon: '♃', subtitle: 'Planet Ke-5', desc: 'Planet terbesar dengan Bintik Merah Raksasa. 79 bulan mengorbit.', detail: 'Diameter 139.820 km · 12 tahun revolusi · 9,9 jam rotasi', texture: 'https://threejs.org/examples/textures/planets/jupiter.jpg' },
+            { id: 'saturnus', nama: 'Saturnus', icon: '🪐', subtitle: 'Planet Ke-6', desc: 'Terkenal dengan sistem cincinnya yang megah. Kepadatannya lebih rendah dari air.', detail: 'Diameter 116.460 km · 29,5 tahun revolusi · 10,7 jam rotasi', texture: 'https://threejs.org/examples/textures/planets/saturn_large.jpg', ring: true },
+            { id: 'uranus', nama: 'Uranus', icon: '⛢', subtitle: 'Planet Ke-7', desc: 'Planet dengan sumbu rotasi miring 98°. Berwarna biru kehijauan.', detail: 'Diameter 50.724 km · 84 tahun revolusi · 17,2 jam rotasi', texture: 'https://threejs.org/examples/textures/planets/uranus.jpg' },
+            { id: 'neptunus', nama: 'Neptunus', icon: '♆', subtitle: 'Planet Ke-8', desc: 'Planet terjauh dengan angin tercepat di Tata Surya (2.100 km/jam).', detail: 'Diameter 49.244 km · 165 tahun revolusi · 16,1 jam rotasi', texture: 'https://threejs.org/examples/textures/planets/neptune.jpg' }
+        ];
+
+        // ===== ELEMEN =====
+        const planetGrid = document.getElementById('planetGrid');
+        const infoDiv = document.getElementById('planet-info');
+        const infoIcon = document.getElementById('infoIcon');
+        const infoNama = document.getElementById('infoNama');
+        const infoSub = document.getElementById('infoSub');
+        const infoDesc = document.getElementById('infoDesc');
+        const infoDetail = document.getElementById('infoDetail');
+        const sceneContainer = document.getElementById('scene-container');
+
+        // ===== RENDER GRID =====
+        function renderPlanets() {
+            planetGrid.innerHTML = '';
+            planets.forEach((p, index) => {
+                const card = document.createElement('div');
+                card.className = 'planet-card';
+                card.dataset.id = p.id;
+                card.innerHTML = `
+                    <span class="icon">${p.icon}</span>
+                    <div class="name">${p.nama}</div>
+                    <span class="badge">${p.subtitle}</span>
+                `;
+                card.addEventListener('click', () => selectPlanet(p.id));
+                planetGrid.appendChild(card);
+            });
+        }
+        renderPlanets();
+
+        // ===== PILIH PLANET =====
+        let currentPlanetId = null;
+
+        function selectPlanet(id) {
+            const p = planets.find(pl => pl.id === id);
+            if (!p) return;
+            currentPlanetId = id;
+
+            infoIcon.textContent = p.icon;
+            infoNama.textContent = p.nama;
+            infoSub.textContent = p.subtitle;
+            infoDesc.textContent = p.desc;
+            infoDetail.textContent = '✨ ' + p.detail;
+            infoDiv.style.display = 'block';
+
+            document.querySelectorAll('.planet-card').forEach(el => el.classList.remove('active'));
+            const cards = document.querySelectorAll('.planet-card');
+            const idx = planets.findIndex(pl => pl.id === id);
+            if (cards[idx]) cards[idx].classList.add('active');
+
+            show3D(p);
+        }
+
+        // ===== TAMPILKAN 3D =====
+        function show3D(planet) {
+            sceneContainer.innerHTML = `
+                <div class="loading-3d"><i class="bi bi-cube"></i><span>Memuat ${planet.nama}...</span></div>
+                <div class="orbit-hint">🔄 Drag putar · Scroll zoom</div>
+            `;
+
+            const scene = document.createElement('a-scene');
+            scene.setAttribute('embedded', '');
+            scene.setAttribute('vr-mode-ui', 'enabled: false');
+            scene.setAttribute('renderer', 'antialias: true;');
+
+            [
+                { type: 'ambient', color: '#404060', intensity: 0.4 },
+                { type: 'directional', color: '#ffffff', intensity: 0.9, position: '0 5 8' },
+                { type: 'directional', color: '#8888ff', intensity: 0.3, position: '0 -3 -5' }
+            ].forEach(l => {
+                const el = document.createElement('a-light');
+                Object.entries(l).forEach(([k, v]) => el.setAttribute(k, v));
+                scene.appendChild(el);
+            });
+
+            const cam = document.createElement('a-entity');
+            cam.setAttribute('camera', '');
+            cam.setAttribute('position', '0 1.5 5');
+            cam.setAttribute('orbit-controls', 'target: 0 0 0; enableDamping: true; dampingFactor: 0.05; minDistance: 2; maxDistance: 15;');
+            scene.appendChild(cam);
+
+            const entity = document.createElement('a-entity');
+            entity.setAttribute('scale', '0.7 0.7 0.7');
+
+            const sphere = document.createElement('a-sphere');
+            sphere.setAttribute('radius', '1.5');
+            if (planet.texture) {
+                sphere.setAttribute('src', planet.texture);
+                sphere.setAttribute('material', 'shader: standard; roughness: 0.3; metalness: 0.1;');
+            } else {
+                sphere.setAttribute('color', '#888');
+            }
+            sphere.setAttribute('animation', 'property: rotation.y; from: 0; to: 360; dur: 20000; easing: linear; loop: true');
+            entity.appendChild(sphere);
+
+            if (planet.cloud) {
+                const cloud = document.createElement('a-sphere');
+                cloud.setAttribute('radius', '1.53');
+                cloud.setAttribute('src', planet.cloud);
+                cloud.setAttribute('material', 'shader: standard; transparent: true; opacity: 0.15;');
+                cloud.setAttribute('animation', 'property: rotation.y; from: 0; to: -360; dur: 30000; easing: linear; loop: true');
+                entity.appendChild(cloud);
+            }
+
+            if (planet.ring) {
+                const ring1 = document.createElement('a-torus');
+                ring1.setAttribute('radius', '2.2');
+                ring1.setAttribute('radius-tubing', '0.12');
+                ring1.setAttribute('color', '#c9b99a');
+                ring1.setAttribute('metalness', '0.2');
+                ring1.setAttribute('roughness', '0.5');
+                ring1.setAttribute('rotation', '80 0 0');
+                ring1.setAttribute('animation', 'property: rotation.z; from: 0; to: 360; dur: 25000; easing: linear; loop: true');
+                entity.appendChild(ring1);
+                const ring2 = document.createElement('a-torus');
+                ring2.setAttribute('radius', '2.5');
+                ring2.setAttribute('radius-tubing', '0.08');
+                ring2.setAttribute('color', '#b8a58a');
+                ring2.setAttribute('metalness', '0.1');
+                ring2.setAttribute('roughness', '0.6');
+                ring2.setAttribute('rotation', '75 0 0');
+                ring2.setAttribute('animation', 'property: rotation.z; from: 0; to: -360; dur: 32000; easing: linear; loop: true');
+                entity.appendChild(ring2);
+            }
+
+            scene.appendChild(entity);
+            sceneContainer.appendChild(scene);
+
+            scene.addEventListener('loaded', () => {
+                const load = sceneContainer.querySelector('.loading-3d');
+                if (load) load.remove();
+                console.log(`✅ ${planet.nama} 3D siap`);
+            });
+        }
+
+        // ===== BACA PARAMETER URL =====
+        function getParam(name) {
+            const url = new URL(window.location.href);
+            return url.searchParams.get(name);
+        }
+
+        // ===== STARS BACKGROUND =====
+        (function() {
+            const canvas = document.getElementById('stars-canvas');
+            const ctx = canvas.getContext('2d');
+            let W, H;
+            const stars = [];
+            function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+            window.addEventListener('resize', resize);
+            resize();
+            for (let i = 0; i < 300; i++) {
+                stars.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    r: Math.random() * 2 + 0.5,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+            function draw(t) {
+                ctx.clearRect(0, 0, W, H);
+                for (const s of stars) {
+                    const alpha = 0.5 + 0.5 * Math.sin(t * 0.001 * 2 + s.phase);
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255,255,250,${alpha*0.8})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(draw);
+            }
+            requestAnimationFrame(draw);
+        })();
+
+        // ===== INIT =====
+        // Jika ada parameter planet, pilih planet tersebut
+        const planetParam = getParam('planet');
+        if (planetParam && planets.find(p => p.id === planetParam)) {
+            setTimeout(() => {
+                selectPlanet(planetParam);
+            }, 300);
+        } else {
+            // Default Bumi
+            setTimeout(() => {
+                selectPlanet('bumi');
+            }, 300);
+        }
+
+        console.log('🌌 Tata Surya 3D siap!');
+        console.log('📌 Parameter planet: ' + (planetParam || 'bumi (default)'));
+    </script>
+
+</body>
+</html>

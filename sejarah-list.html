@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Sejarah Indonesia 3D - 38 Provinsi</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #040914;
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* glow lembut yang menyusuri "rantai kepulauan" - tetap dalam nuansa biru */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 6% 58%,  rgba(41,182,246,0.10), transparent 18%),
+        radial-gradient(circle at 20% 52%, rgba(79,195,247,0.09), transparent 16%),
+        radial-gradient(circle at 36% 60%, rgba(41,182,246,0.10), transparent 20%),
+        radial-gradient(circle at 52% 56%, rgba(41,182,246,0.07), transparent 22%),
+        radial-gradient(circle at 68% 62%, rgba(79,195,247,0.08), transparent 20%),
+        radial-gradient(circle at 84% 58%, rgba(41,182,246,0.09), transparent 18%),
+        radial-gradient(circle at 95% 64%, rgba(41,182,246,0.07), transparent 16%);
+    }
+
+    #stars-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1300px;
+      padding: 20px 20px 40px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      padding: 30px 0 20px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 40px;
+      border: 1px solid rgba(41, 182, 246, 0.12);
+      backdrop-filter: blur(8px);
+      margin-bottom: 30px;
+    }
+
+    .header .logo-big {
+      font-size: 4.2rem;
+      display: block;
+      animation: floatGlow 4s ease-in-out infinite;
+    }
+
+    @keyframes floatGlow {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        filter: drop-shadow(0 0 10px rgba(41, 182, 246, 0.25));
+      }
+      50% {
+        transform: translateY(-14px) scale(1.06);
+        filter: drop-shadow(0 0 30px rgba(41, 182, 246, 0.55));
+      }
+    }
+
+    .header h1 {
+      font-size: 2.6rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #7fe9ff, #29b6f6, #1565c0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 8px 0 4px;
+      letter-spacing: 2px;
+    }
+
+    .header p {
+      color: rgba(255, 255, 255, 0.35);
+      font-size: 0.85rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    .header .counter {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 20px;
+      border-radius: 30px;
+      background: rgba(41, 182, 246, 0.08);
+      border: 1px solid rgba(41, 182, 246, 0.15);
+      font-size: 0.7rem;
+      color: #7fe9ff;
+      letter-spacing: 1px;
+    }
+
+    .province-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 12px;
+      margin: 10px 0 20px;
+    }
+
+    .province-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 18px;
+      padding: 14px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      backdrop-filter: blur(6px);
+      user-select: none;
+    }
+
+    .province-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      background: rgba(41, 182, 246, 0.10);
+      border-color: rgba(41, 182, 246, 0.30);
+      box-shadow: 0 12px 40px rgba(41, 182, 246, 0.10);
+    }
+
+    .province-card.active {
+      background: rgba(41, 182, 246, 0.16);
+      border-color: #29b6f6;
+      box-shadow: 0 0 30px rgba(41, 182, 246, 0.15);
+    }
+
+    .province-card .icon {
+      font-size: 2.2rem;
+      display: block;
+      line-height: 1.2;
+    }
+
+    .province-card .name {
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 4px;
+      letter-spacing: 0.3px;
+      line-height: 1.25;
+    }
+
+    .province-card .sub {
+      font-size: 0.5rem;
+      color: #7fe9ff;
+      background: rgba(41, 182, 246, 0.10);
+      padding: 2px 10px;
+      border-radius: 30px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    #province-info {
+      display: none;
+      margin: 20px 0 25px;
+      padding: 28px 30px 30px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(41, 182, 246, 0.14);
+      backdrop-filter: blur(12px);
+      animation: fadeSlide 0.6s ease;
+      text-align: center;
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(28px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    #province-info .info-icon {
+      font-size: 3.6rem;
+      display: block;
+    }
+
+    #province-info h2 {
+      color: #7fe9ff;
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 2px 0 0;
+    }
+
+    #province-info .info-sub {
+      color: rgba(255, 255, 255, 0.35);
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+    }
+
+    #province-info .info-desc {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 0.95rem;
+      line-height: 1.8;
+      max-width: 680px;
+      margin: 12px auto 0;
+    }
+
+    #province-info .info-detail {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 6px 26px;
+      border-radius: 50px;
+      background: rgba(41, 182, 246, 0.08);
+      border: 1px solid rgba(41, 182, 246, 0.10);
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    #viewer {
+      position: relative;
+      margin-top: 10px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(41, 182, 246, 0.10);
+      background: radial-gradient(circle at 50% 40%, #061225 0%, #01050c 75%);
+      height: 480px;
+      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.7);
+      touch-action: none;
+    }
+
+    #viewer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(4, 9, 20, 0.85);
+      z-index: 10;
+      transition: opacity 0.4s ease;
+    }
+
+    .loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-overlay i {
+      font-size: 3.2rem;
+      color: #29b6f6;
+      animation: spin 2.2s linear infinite;
+    }
+
+    .loading-overlay span {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.30);
+      letter-spacing: 2px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .viewer-hint {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.50);
+      backdrop-filter: blur(6px);
+      padding: 4px 20px;
+      border-radius: 30px;
+      font-size: 0.6rem;
+      color: rgba(255, 255, 255, 0.30);
+      letter-spacing: 1px;
+      z-index: 5;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .btn-group-nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .btn-nav {
+      padding: 12px 36px;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-nav-primary {
+      background: linear-gradient(135deg, #29b6f6, #1565c0);
+      color: #04101f;
+      box-shadow: 0 8px 30px rgba(41, 182, 246, 0.25);
+    }
+
+    .btn-nav-primary:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 12px 45px rgba(41, 182, 246, 0.35);
+      color: #04101f;
+    }
+
+    .btn-nav-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-nav-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      transform: translateY(-3px);
+    }
+
+    .badge-marker {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 3px 16px;
+      border-radius: 30px;
+      font-size: 0.65rem;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      color: rgba(255, 255, 255, 0.20);
+      margin-top: 18px;
+    }
+
+    .badge-marker strong {
+      color: #29b6f6;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .header h1 { font-size: 1.7rem; }
+      .header .logo-big { font-size: 3rem; }
+      .province-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 9px; }
+      .province-card .icon { font-size: 1.6rem; }
+      .province-card .name { font-size: 0.55rem; }
+      #viewer { height: 340px; }
+      #province-info { padding: 20px 16px; }
+      #province-info h2 { font-size: 1.5rem; }
+      .btn-nav { padding: 10px 24px; font-size: 0.75rem; }
+    }
+
+    @media (max-width: 480px) {
+      .province-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; }
+      .province-card { padding: 9px 3px; }
+      .province-card .icon { font-size: 1.3rem; }
+      #viewer { height: 280px; }
+      .header h1 { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="stars-canvas"></canvas>
+
+  <div class="container">
+    <div class="header">
+      <span class="logo-big">🗺️</span>
+      <h1>SEJARAH INDONESIA 3D</h1>
+      <p>Klik provinsi untuk lihat monumen sejarahnya</p>
+      <span class="counter">38 PROVINSI · 38 SEJARAH</span>
+    </div>
+
+    <div class="province-grid" id="provinceGrid"></div>
+
+    <div id="province-info">
+      <span class="info-icon" id="infoIcon">🛕</span>
+      <h2 id="infoName">Jawa Tengah</h2>
+      <div class="info-sub" id="infoSub">Ibu Kota · Wilayah</div>
+      <p class="info-desc" id="infoDesc">Deskripsi sejarah singkat.</p>
+      <div class="info-detail" id="infoDetail">✨ Era</div>
+    </div>
+
+    <div id="viewer">
+      <div class="loading-overlay" id="loadingOverlay">
+        <i class="bi bi-cpu"></i>
+        <span>Merender monumen hologram...</span>
+      </div>
+      <div class="viewer-hint">🔄 Drag putar · Scroll / pinch zoom</div>
+    </div>
+
+    <div class="btn-group-nav">
+      <a href="scan-marker.html" class="btn-nav btn-nav-primary">
+        <i class="bi bi-qr-code-scan"></i> Scan Marker
+      </a>
+      <a href="index.html" class="btn-nav btn-nav-secondary">
+        <i class="bi bi-house-fill"></i> Beranda
+      </a>
+    </div>
+
+    <div class="text-center">
+      <span class="badge-marker"><strong>Hiro</strong> · Sejarah Indonesia 3D</span>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* ============================================================
+       PALET WARNA - semua tetap di keluarga biru/cyan (tema hologram)
+       ============================================================ */
+    const PALETTE = ['#29b6f6', '#42a5f5', '#5c6bc0', '#26c6da', '#3f51b5', '#0288d1', '#4fc3f7', '#7986cb', '#039be5', '#1e88e5'];
+
+    /* ============================================================
+       DATA 38 PROVINSI
+       monument: 'candi' | 'rumah_adat' | 'kapal' | 'obelisk' | 'totem'
+       ============================================================ */
+    const provinces = [
+      { id:'aceh', nama:'Aceh', ibuKota:'Banda Aceh', wilayah:'Sumatera', icon:'🕌', era:'Abad ke-13–20', desc:'Kesultanan Aceh Darussalam menjadi pusat perdagangan dan penyebaran Islam, dijuluki "Serambi Mekah", serta garis depan perlawanan panjang melawan kolonial Belanda.', monument:'rumah_adat' },
+      { id:'sumut', nama:'Sumatera Utara', ibuKota:'Medan', wilayah:'Sumatera', icon:'🏠', era:'Abad ke-19–20', desc:'Tanah para leluhur Batak dan Kesultanan Deli, kemudian menjadi pusat perkebunan tembakau kolonial serta lokasi Pertempuran Medan Area.', monument:'rumah_adat' },
+      { id:'sumbar', nama:'Sumatera Barat', ibuKota:'Padang', wilayah:'Sumatera', icon:'🏠', era:'Abad ke-14–20', desc:'Pusat Kerajaan Pagaruyung dan budaya Minangkabau dengan sistem matrilineal yang khas, serta tanah kelahiran Proklamator Mohammad Hatta.', monument:'rumah_adat' },
+      { id:'riau', nama:'Riau', ibuKota:'Pekanbaru', wilayah:'Sumatera', icon:'⛵', era:'Abad ke-18–19', desc:'Wilayah kekuasaan Kesultanan Siak Sri Indrapura, pusat peradaban Melayu dan jalur perdagangan penting di Selat Malaka.', monument:'kapal' },
+      { id:'kepri', nama:'Kepulauan Riau', ibuKota:'Tanjungpinang', wilayah:'Sumatera', icon:'⛵', era:'Abad ke-19', desc:'Pusat Kesultanan Riau-Lingga dan kesusastraan Melayu klasik, tempat lahirnya karya sastra Gurindam Dua Belas.', monument:'kapal' },
+      { id:'jambi', nama:'Jambi', ibuKota:'Jambi', wilayah:'Sumatera', icon:'🛕', era:'Abad ke-7–13', desc:'Bekas wilayah Kerajaan Melayu Jambi di bawah pengaruh Sriwijaya, kaya akan situs percandian kuno di kompleks Muarojambi.', monument:'candi', tiers:3 },
+      { id:'sumsel', nama:'Sumatera Selatan', ibuKota:'Palembang', wilayah:'Sumatera', icon:'⛵', era:'Abad ke-7–13', desc:'Pusat Kemaharajaan Sriwijaya, kekuatan maritim dan pusat pembelajaran agama Buddha terbesar di Nusantara pada masanya.', monument:'kapal' },
+      { id:'bengkulu', nama:'Bengkulu', ibuKota:'Bengkulu', wilayah:'Sumatera', icon:'🏯', era:'1685–1945', desc:'Bekas pos dagang Inggris (British Bencoolen) dengan peninggalan Benteng Marlborough, juga tempat pengasingan Bung Karno.', monument:'obelisk' },
+      { id:'lampung', nama:'Lampung', ibuKota:'Bandar Lampung', wilayah:'Sumatera', icon:'🏠', era:'Abad ke-7–14', desc:'Jalur migrasi dan perdagangan lada sejak masa pengaruh Sriwijaya dan Sunda, dengan jejak prasasti kuno di wilayahnya.', monument:'rumah_adat' },
+      { id:'babel', nama:'Kepulauan Bangka Belitung', ibuKota:'Pangkal Pinang', wilayah:'Sumatera', icon:'⛵', era:'Abad ke-18–20', desc:'Pusat pertambangan timah sejak era kolonial VOC, membentuk perpaduan budaya Melayu dan Tionghoa yang khas.', monument:'kapal' },
+      { id:'jakarta', nama:'DKI Jakarta', ibuKota:'Jakarta', wilayah:'Jawa', icon:'🗼', era:'1527–1945', desc:'Bekas Sunda Kelapa dan Batavia, pusat pemerintahan Hindia Belanda, dan panggung Proklamasi Kemerdekaan Indonesia 1945.', monument:'obelisk' },
+      { id:'jabar', nama:'Jawa Barat', ibuKota:'Bandung', wilayah:'Jawa', icon:'🛕', era:'Abad ke-5, 1946', desc:'Wilayah Kerajaan Tarumanegara dan Sunda dengan Prasasti Ciaruteun, kemudian menjadi panggung perjuangan Bandung Lautan Api.', monument:'candi', tiers:3 },
+      { id:'jateng', nama:'Jawa Tengah', ibuKota:'Semarang', wilayah:'Jawa', icon:'🛕', era:'Abad ke-8–9', desc:'Pusat Kerajaan Mataram Kuno, pembangun dua mahakarya dunia: Candi Borobudur dan Candi Prambanan.', monument:'candi', tiers:6 },
+      { id:'diy', nama:'DI Yogyakarta', ibuKota:'Yogyakarta', wilayah:'Jawa', icon:'🏯', era:'1755, 1949', desc:'Kesultanan Ngayogyakarta Hadiningrat, benteng terakhir kedaulatan RI saat Serangan Umum 1 Maret melawan Agresi Militer Belanda.', monument:'rumah_adat' },
+      { id:'jatim', nama:'Jawa Timur', ibuKota:'Surabaya', wilayah:'Jawa', icon:'🛕', era:'Abad ke-13–16, 1945', desc:'Pusat Kemaharajaan Majapahit di bawah Mahapatih Gajah Mada, serta lokasi Pertempuran Surabaya 10 November.', monument:'candi', tiers:5 },
+      { id:'banten', nama:'Banten', ibuKota:'Serang', wilayah:'Jawa', icon:'🕌', era:'Abad ke-16–17', desc:'Pusat Kesultanan Banten yang menjadi bandar perdagangan lada internasional pada masa kejayaannya.', monument:'obelisk' },
+      { id:'bali', nama:'Bali', ibuKota:'Denpasar', wilayah:'Bali & Nusa Tenggara', icon:'⛩️', era:'Abad ke-16, 1906–1908', desc:'Wilayah Kerajaan Gelgel dan Klungkung, dikenal lewat Puputan, perlawanan habis-habisan melawan kolonial Belanda.', monument:'candi', tiers:4 },
+      { id:'ntb', nama:'Nusa Tenggara Barat', ibuKota:'Mataram', wilayah:'Bali & Nusa Tenggara', icon:'🏠', era:'Abad ke-17', desc:'Wilayah Kesultanan Bima dan Kerajaan Selaparang, persimpangan jalur pelayaran rempah dan penyebaran Islam di timur Nusantara.', monument:'rumah_adat' },
+      { id:'ntt', nama:'Nusa Tenggara Timur', ibuKota:'Kupang', wilayah:'Bali & Nusa Tenggara', icon:'🗿', era:'Abad ke-16', desc:'Wilayah Kerajaan Larantuka bercorak Katolik-Portugis tertua di Nusantara, serta pusat perdagangan kayu cendana.', monument:'totem' },
+      { id:'kalbar', nama:'Kalimantan Barat', ibuKota:'Pontianak', wilayah:'Kalimantan', icon:'⛵', era:'1771', desc:'Berdirinya Kesultanan Pontianak oleh Syarif Abdurrahman Alkadrie di pertemuan Sungai Kapuas dan Sungai Landak.', monument:'kapal' },
+      { id:'kalteng', nama:'Kalimantan Tengah', ibuKota:'Palangka Raya', wilayah:'Kalimantan', icon:'🏠', era:'Abad ke-19', desc:'Rumah masyarakat Dayak dengan tradisi rumah panjang Betang dan jalur perdagangan sungai sejak masa lampau.', monument:'rumah_adat' },
+      { id:'kalsel', nama:'Kalimantan Selatan', ibuKota:'Banjarmasin', wilayah:'Kalimantan', icon:'⛵', era:'1859–1863', desc:'Bekas pusat Kesultanan Banjar, medan Perang Banjar yang dipimpin Pangeran Antasari melawan kolonial Belanda.', monument:'kapal' },
+      { id:'kaltim', nama:'Kalimantan Timur', ibuKota:'Samarinda', wilayah:'Kalimantan', icon:'🛕', era:'Abad ke-4', desc:'Wilayah Kerajaan Kutai Martapura, kerajaan bercorak Hindu tertua di Nusantara dengan prasasti Yupa peninggalannya.', monument:'candi', tiers:3 },
+      { id:'kaltara', nama:'Kalimantan Utara', ibuKota:'Tanjung Selor', wilayah:'Kalimantan', icon:'🏠', era:'Abad ke-19', desc:'Wilayah Kesultanan Bulungan dan Tidung, jalur perdagangan yang menghubungkan Kalimantan dengan Filipina dan Malaysia.', monument:'rumah_adat' },
+      { id:'sulut', nama:'Sulawesi Utara', ibuKota:'Manado', wilayah:'Sulawesi', icon:'🏠', era:'1808–1809', desc:'Wilayah persekutuan Minahasa, salah satu basis awal misi kekristenan dan medan Perang Tondano melawan VOC.', monument:'rumah_adat' },
+      { id:'sulteng', nama:'Sulawesi Tengah', ibuKota:'Palu', wilayah:'Sulawesi', icon:'🗿', era:'± 3000 tahun lalu', desc:'Rumah bagi situs megalitik Lembah Bada yang usianya diperkirakan ribuan tahun, peninggalan peradaban prasejarah.', monument:'totem' },
+      { id:'sulsel', nama:'Sulawesi Selatan', ibuKota:'Makassar', wilayah:'Sulawesi', icon:'⛵', era:'1667, abad ke-16', desc:'Tanah Kerajaan Gowa-Tallo dan pelaut ulung Bugis-Makassar, dikenal lewat Benteng Somba Opu dan Perjanjian Bongaya.', monument:'kapal' },
+      { id:'sultra', nama:'Sulawesi Tenggara', ibuKota:'Kendari', wilayah:'Sulawesi', icon:'🏯', era:'Abad ke-16', desc:'Pusat Kesultanan Buton yang dikenal lewat konstitusi tertulis kuno bernama Murtabat Tujuh.', monument:'obelisk' },
+      { id:'gorontalo', nama:'Gorontalo', ibuKota:'Gorontalo', wilayah:'Sulawesi', icon:'🕌', era:'Abad ke-17', desc:'Wilayah Kerajaan Gorontalo dan Limboto, dijuluki "Serambi Madinah" karena kuatnya penyebaran nilai-nilai Islam.', monument:'rumah_adat' },
+      { id:'sulbar', nama:'Sulawesi Barat', ibuKota:'Mamuju', wilayah:'Sulawesi', icon:'⛵', era:'Abad ke-16', desc:'Tanah Kerajaan Mandar, pusat pelaut ulung dengan perahu tradisional sandeq yang melegenda kecepatannya.', monument:'kapal' },
+      { id:'maluku', nama:'Maluku', ibuKota:'Ambon', wilayah:'Maluku & Papua', icon:'⛵', era:'Abad ke-15–17', desc:'Gugusan Kepulauan Rempah penghasil pala dan cengkih yang memicu penjelajahan bangsa Eropa ke Nusantara.', monument:'kapal' },
+      { id:'malut', nama:'Maluku Utara', ibuKota:'Sofifi', wilayah:'Maluku & Papua', icon:'🏯', era:'Abad ke-13–17', desc:'Wilayah Kesultanan Ternate dan Tidore, dua kekuatan maritim yang bersaing memperebutkan monopoli rempah dunia.', monument:'obelisk' },
+      { id:'papua', nama:'Papua', ibuKota:'Jayapura', wilayah:'Maluku & Papua', icon:'🗿', era:'Abad ke-15', desc:'Wilayah kerajaan-kerajaan lokal dan jalur perdagangan burung cendrawasih sejak masa pengaruh Kesultanan Tidore.', monument:'totem' },
+      { id:'papuabarat', nama:'Papua Barat', ibuKota:'Manokwari', wilayah:'Maluku & Papua', icon:'🗿', era:'Abad ke-15', desc:'Wilayah gugusan Raja Ampat, bekas jangkauan kekuasaan Kesultanan Tidore atas tanah Papua.', monument:'totem' },
+      { id:'papselatan', nama:'Papua Selatan', ibuKota:'Merauke', wilayah:'Maluku & Papua', icon:'🗿', era:'Abad ke-20', desc:'Rumah masyarakat adat Marind dan Asmat, dikenal lewat seni ukir kayu yang bernilai spiritual tinggi.', monument:'totem' },
+      { id:'papengah', nama:'Papua Tengah', ibuKota:'Nabire', wilayah:'Maluku & Papua', icon:'🗿', era:'Abad ke-20', desc:'Wilayah suku Mee dan Moni, kaya sumber daya tambang serta tradisi bakar batu sebagai upacara adat.', monument:'totem' },
+      { id:'papeg', nama:'Papua Pegunungan', ibuKota:'Wamena', wilayah:'Maluku & Papua', icon:'🏠', era:'Abad ke-20', desc:'Rumah suku Dani di Lembah Baliem, terkenal dengan tradisi Perang Suku dan Festival Lembah Baliem.', monument:'rumah_adat' },
+      { id:'pbd', nama:'Papua Barat Daya', ibuKota:'Sorong', wilayah:'Maluku & Papua', icon:'⛵', era:'Abad ke-20', desc:'Wilayah Sorong dan Maybrat, gerbang pelayaran menuju gugusan kepulauan Raja Ampat sejak masa lampau.', monument:'kapal' }
+    ];
+
+    provinces.forEach((p, i) => { p.color = PALETTE[i % PALETTE.length]; });
+
+    const provinceGrid = document.getElementById('provinceGrid');
+    const infoBox = document.getElementById('province-info');
+    const infoIcon = document.getElementById('infoIcon');
+    const infoName = document.getElementById('infoName');
+    const infoSub = document.getElementById('infoSub');
+    const infoDesc = document.getElementById('infoDesc');
+    const infoDetail = document.getElementById('infoDetail');
+    const viewer = document.getElementById('viewer');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+
+    function renderGrid() {
+      provinceGrid.innerHTML = '';
+      provinces.forEach((p) => {
+        const card = document.createElement('div');
+        card.className = 'province-card';
+        card.dataset.id = p.id;
+        card.innerHTML = `
+          <span class="icon">${p.icon}</span>
+          <div class="name">${p.nama}</div>
+          <span class="sub">${p.wilayah}</span>
+        `;
+        card.addEventListener('click', () => selectProvince(p.id));
+        provinceGrid.appendChild(card);
+      });
+    }
+    renderGrid();
+
+    function selectProvince(id) {
+      const p = provinces.find(el => el.id === id);
+      if (!p) return;
+
+      infoIcon.textContent = p.icon;
+      infoName.textContent = p.nama;
+      infoSub.textContent = `${p.ibuKota} · ${p.wilayah}`;
+      infoDesc.textContent = p.desc;
+      infoDetail.textContent = '✨ ' + p.era;
+      infoBox.style.display = 'block';
+
+      document.querySelectorAll('.province-card').forEach(el => el.classList.remove('active'));
+      const cards = document.querySelectorAll('.province-card');
+      const idx = provinces.findIndex(el => el.id === id);
+      if (cards[idx]) cards[idx].classList.add('active');
+
+      show3D(p);
+    }
+
+    /* ============================================================
+       THREE.JS SCENE
+       ============================================================ */
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+    camera.position.set(0, 1.4, 5.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    viewer.insertBefore(renderer.domElement, loadingOverlay);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.rotateSpeed = 0.7;
+    controls.zoomSpeed = 0.8;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 11;
+    controls.target.set(0, 0.3, 0);
+
+    scene.add(new THREE.AmbientLight(0x2a4a7a, 1.0));
+    const keyLight = new THREE.DirectionalLight(0xbfe8ff, 1.3);
+    keyLight.position.set(3, 5, 4);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x29b6f6, 1.4, 20);
+    rimLight.position.set(-3, 2, -3);
+    scene.add(rimLight);
+
+    // starfield digital di dalam viewer
+    (function addStars() {
+      const count = 700;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = 30 + Math.random() * 40;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = r * Math.cos(phi);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({ color: 0x8fd8ff, size: 0.1, transparent: true, opacity: 0.55 });
+      scene.add(new THREE.Points(geo, mat));
+    })();
+
+    /* ============================================================
+       MATERIAL HOLOGRAM
+       ============================================================ */
+    function hologramMaterial(colorHex) {
+      return new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.55,
+        emissive: new THREE.Color(colorHex),
+        emissiveIntensity: 0.55,
+        roughness: 0.3,
+        metalness: 0.1,
+        transmission: 0.1,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+    }
+
+    function addHoloMesh(group, geometry, colorHex, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) {
+      const mesh = new THREE.Mesh(geometry, hologramMaterial(colorHex));
+      mesh.position.set(...pos);
+      mesh.rotation.set(...rot);
+      mesh.scale.set(...scl);
+      const wire = new THREE.LineSegments(
+        new THREE.WireframeGeometry(geometry),
+        new THREE.LineBasicMaterial({ color: 0x9fe9ff, transparent: true, opacity: 0.55 })
+      );
+      wire.position.copy(mesh.position);
+      wire.rotation.copy(mesh.rotation);
+      wire.scale.copy(mesh.scale);
+      group.add(mesh);
+      group.add(wire);
+      return mesh;
+    }
+
+    /* ============================================================
+       GENERATOR MONUMEN (bentuk dasar primitif, gaya hologram biru)
+       ============================================================ */
+    function buildCandi(color, tiers = 4) {
+      const group = new THREE.Group();
+      let y = 0, size = 1.7;
+      for (let i = 0; i < tiers; i++) {
+        const h = 0.30;
+        addHoloMesh(group, new THREE.BoxGeometry(size, h, size), color, [0, y + h / 2, 0]);
+        y += h;
+        size *= 0.78;
+      }
+      addHoloMesh(group, new THREE.ConeGeometry(size * 0.55, 0.5, 8), color, [0, y + 0.25, 0]);
+      addHoloMesh(group, new THREE.SphereGeometry(size * 0.24, 12, 12), color, [0, y + 0.55, 0]);
+      group.position.y = -y / 2 - 0.15;
+      return group;
+    }
+
+    function buildRumahAdat(color) {
+      const group = new THREE.Group();
+      addHoloMesh(group, new THREE.BoxGeometry(1.9, 0.5, 1.15), color, [0, 0.25, 0]);
+      addHoloMesh(group, new THREE.ConeGeometry(1.3, 0.9, 4), color, [0, 0.95, 0], [0, Math.PI / 4, 0], [1.4, 1, 0.8]);
+      const corners = [[-0.85, -0.42], [0.85, -0.42], [-0.85, 0.42], [0.85, 0.42]];
+      corners.forEach(([x, z]) => {
+        addHoloMesh(group, new THREE.ConeGeometry(0.08, 0.55, 6), color, [x, 1.25, z], [0.22 * Math.sign(x), 0, 0.22 * Math.sign(z)]);
+      });
+      // tiang penyangga
+      const pillars = [[-0.75, -0.45], [0.75, -0.45], [-0.75, 0.45], [0.75, 0.45]];
+      pillars.forEach(([x, z]) => {
+        addHoloMesh(group, new THREE.CylinderGeometry(0.05, 0.05, 0.4, 8), color, [x, -0.2, z]);
+      });
+      group.position.y = -0.4;
+      return group;
+    }
+
+    function buildKapal(color) {
+      const group = new THREE.Group();
+      addHoloMesh(group, new THREE.BoxGeometry(1.7, 0.35, 0.52), color, [0, 0, 0]);
+      addHoloMesh(group, new THREE.ConeGeometry(0.26, 0.65, 8), color, [1.0, 0.05, 0], [0, 0, -Math.PI / 2]);
+      addHoloMesh(group, new THREE.ConeGeometry(0.26, 0.65, 8), color, [-1.0, 0.05, 0], [0, 0, Math.PI / 2]);
+      addHoloMesh(group, new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8), color, [0, 0.95, 0]);
+      const sailShape = new THREE.Shape();
+      sailShape.moveTo(0, 0); sailShape.lineTo(0, 1.05); sailShape.lineTo(0.62, 0.15); sailShape.lineTo(0, 0);
+      addHoloMesh(group, new THREE.ShapeGeometry(sailShape), color, [0.03, 0.3, 0], [0, Math.PI / 2, 0]);
+      const sail2Shape = new THREE.Shape();
+      sail2Shape.moveTo(0, 0.3); sail2Shape.lineTo(0, 0.95); sail2Shape.lineTo(-0.4, 0.4); sail2Shape.lineTo(0, 0.3);
+      addHoloMesh(group, new THREE.ShapeGeometry(sail2Shape), color, [-0.03, 0.3, 0], [0, Math.PI / 2, 0]);
+      group.rotation.y = 0.35;
+      group.position.y = -0.15;
+      return group;
+    }
+
+    function buildObelisk(color) {
+      const group = new THREE.Group();
+      addHoloMesh(group, new THREE.BoxGeometry(1.05, 0.3, 1.05), color, [0, 0.15, 0]);
+      addHoloMesh(group, new THREE.BoxGeometry(0.75, 0.25, 0.75), color, [0, 0.42, 0]);
+      addHoloMesh(group, new THREE.CylinderGeometry(0.22, 0.42, 2.3, 4), color, [0, 1.6, 0], [0, Math.PI / 4, 0]);
+      addHoloMesh(group, new THREE.ConeGeometry(0.19, 0.55, 8), color, [0, 3.0, 0]);
+      group.position.y = -1.3;
+      return group;
+    }
+
+    function buildTotem(color) {
+      const group = new THREE.Group();
+      let y = 0;
+      const segs = 4;
+      for (let i = 0; i < segs; i++) {
+        const h = 0.56, r = 0.34 - i * 0.02;
+        addHoloMesh(group, new THREE.CylinderGeometry(r, r, h, 10), color, [0, y + h / 2, 0]);
+        addHoloMesh(group, new THREE.ConeGeometry(0.09, 0.36, 6), color, [r + 0.06, y + h / 2, 0], [0, 0, -Math.PI / 2]);
+        addHoloMesh(group, new THREE.ConeGeometry(0.09, 0.36, 6), color, [-(r + 0.06), y + h / 2, 0], [0, 0, Math.PI / 2]);
+        y += h;
+      }
+      addHoloMesh(group, new THREE.SphereGeometry(0.3, 12, 12), color, [0, y + 0.22, 0]);
+      group.position.y = -y / 2;
+      return group;
+    }
+
+    function buildMonument(p) {
+      switch (p.monument) {
+        case 'candi': return buildCandi(p.color, p.tiers || 4);
+        case 'rumah_adat': return buildRumahAdat(p.color);
+        case 'kapal': return buildKapal(p.color);
+        case 'obelisk': return buildObelisk(p.color);
+        case 'totem': return buildTotem(p.color);
+        default: return buildCandi(p.color, 3);
+      }
+    }
+
+    /* ============================================================
+       PANGGUNG / PLATFORM HOLOGRAM (konsisten untuk semua provinsi)
+       ============================================================ */
+    function buildPlatform(color) {
+      const group = new THREE.Group();
+
+      const ring1 = new THREE.Mesh(
+        new THREE.RingGeometry(1.35, 1.5, 64),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      ring1.rotation.x = -Math.PI / 2;
+      group.add(ring1);
+
+      const ring2 = new THREE.Mesh(
+        new THREE.RingGeometry(1.02, 1.08, 64),
+        new THREE.MeshBasicMaterial({ color: 0x9fe9ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      );
+      ring2.rotation.x = -Math.PI / 2;
+      group.add(ring2);
+
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(1.3, 64),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.06, side: THREE.DoubleSide })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = -0.01;
+      group.add(disc);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 3.2, 32, 1, true),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.04, side: THREE.DoubleSide })
+      );
+      beam.position.y = 1.5;
+      group.add(beam);
+
+      group.userData.rings = [ring1, ring2];
+      return group;
+    }
+
+    // partikel data yang naik perlahan dari panggung
+    function buildParticles(color) {
+      const count = 90;
+      const positions = new Float32Array(count * 3);
+      const speeds = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.random() * 1.1;
+        positions[i * 3] = Math.cos(angle) * r;
+        positions[i * 3 + 1] = Math.random() * 2.4;
+        positions[i * 3 + 2] = Math.sin(angle) * r;
+        speeds[i] = 0.004 + Math.random() * 0.007;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({ color, size: 0.035, transparent: true, opacity: 0.8 });
+      const points = new THREE.Points(geo, mat);
+      points.userData.speeds = speeds;
+      return points;
+    }
+
+    let currentGroup = null;
+
+    function resizeRenderer() {
+      const w = viewer.clientWidth, h = viewer.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resizeRenderer);
+    if (window.ResizeObserver) new ResizeObserver(resizeRenderer).observe(viewer);
+    resizeRenderer();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      if (currentGroup) {
+        const monument = currentGroup.userData.monument;
+        if (monument) monument.rotation.y += 0.0032;
+
+        const platform = currentGroup.userData.platform;
+        if (platform && platform.userData.rings) {
+          platform.userData.rings[0].rotation.z += 0.0015;
+          platform.userData.rings[1].rotation.z -= 0.002;
+        }
+
+        const particles = currentGroup.userData.particles;
+        if (particles) {
+          const posAttr = particles.geometry.attributes.position;
+          const speeds = particles.userData.speeds;
+          for (let i = 0; i < speeds.length; i++) {
+            let y = posAttr.getY(i) + speeds[i];
+            if (y > 2.4) y = 0;
+            posAttr.setY(i, y);
+          }
+          posAttr.needsUpdate = true;
+        }
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    function disposeGroup(group) {
+      scene.remove(group);
+      group.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (obj.material.map) obj.material.map.dispose();
+          obj.material.dispose();
+        }
+      });
+    }
+
+    function buildScene(p) {
+      if (currentGroup) disposeGroup(currentGroup);
+
+      const group = new THREE.Group();
+
+      const platform = buildPlatform(p.color);
+      group.add(platform);
+
+      const monument = buildMonument(p);
+      monument.position.y += 0.02;
+      group.add(monument);
+
+      const particles = buildParticles(p.color);
+      group.add(particles);
+
+      group.userData.platform = platform;
+      group.userData.monument = monument;
+      group.userData.particles = particles;
+
+      scene.add(group);
+      currentGroup = group;
+
+      camera.position.set(0, 1.4, 5.2);
+      controls.target.set(0, 0.5, 0);
+      controls.update();
+    }
+
+    function show3D(p) {
+      loadingOverlay.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          buildScene(p);
+          loadingOverlay.classList.add('hidden');
+        });
+      });
+    }
+
+    /* ============================================================
+       BACKGROUND STARFIELD 2D (dekorasi halaman, nuansa biru)
+       ============================================================ */
+    (function initStars() {
+      const canvas = document.getElementById('stars-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H;
+      const stars = [];
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      for (let i = 0; i < 340; i++) {
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 2.0 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.5 + Math.random() * 1.5
+        });
+      }
+
+      function draw(t) {
+        ctx.clearRect(0, 0, W, H);
+        for (const s of stars) {
+          const alpha = 0.35 + 0.55 * Math.sin(t * 0.001 * s.speed + s.phase);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(150, 210, 255, ${alpha * 0.85})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    })();
+
+    setTimeout(() => selectProvince('jateng'), 300);
+  </script>
+</body>
+</html>
