@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marker AR - Tata Surya</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0B1026;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 20px;
+        }
+        h1 { font-size: 2rem; color: #ffc107; text-align: center; margin-bottom: 8px; }
+        .subtitle { color: rgba(255,255,255,0.6); margin-bottom: 30px; text-align: center; font-size: 1rem; }
+        
+        .marker-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 900px;
+            width: 100%;
+        }
+        .marker-item {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            text-align: center;
+            flex: 1 1 200px;
+            max-width: 260px;
+            border: 2px solid rgba(255, 193, 7, 0.3);
+        }
+        .marker-item canvas {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1/1;
+            background: white;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto;
+            border: 3px solid #222;
+            image-rendering: pixelated;
+        }
+        .marker-item h3 { color: #0B1026; margin-top: 15px; font-weight: 700; font-size: 1.3rem; }
+        .marker-item .badge { display: inline-block; background: #0B1026; color: #ffc107; padding: 2px 14px; border-radius: 30px; font-size: 0.75rem; margin-top: 4px; }
+        
+        .instructions {
+            margin-top: 40px;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            padding: 18px 25px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+            max-width: 700px;
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            font-size: 0.95rem;
+        }
+        .instructions i { color: #ffc107; margin-right: 6px; }
+        
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5rem; }
+            .marker-item { flex: 1 1 140px; max-width: 160px; padding: 12px; }
+            .marker-item h3 { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎯 Marker AR - Tata Surya</h1>
+    <p class="subtitle">Arahkan kamera LAPTOP ke marker di bawah ini</p>
+
+    <div class="marker-grid">
+
+        <div class="marker-item">
+            <canvas id="markerHiro" width="200" height="200"></canvas>
+            <h3>🌍 Bumi</h3>
+            <span class="badge">preset="hiro"</span>
+        </div>
+
+        <div class="marker-item">
+            <canvas id="markerKanji" width="200" height="200"></canvas>
+            <h3>🪐 Saturnus</h3>
+            <span class="badge">preset="kanji"</span>
+        </div>
+
+        <div class="marker-item">
+            <canvas id="markerBarcode0" width="200" height="200"></canvas>
+            <h3>☀️ Matahari</h3>
+            <span class="badge">type="barcode" value="0"</span>
+        </div>
+
+    </div>
+
+    <div class="instructions">
+        <i class="fas fa-info-circle"></i> <strong>Cara:</strong> Buka file ini di HP. Laptop buka tata-surya.html. Arahkan kamera laptop ke layar HP.
+    </div>
+
+    <script>
+        // MARKER HIRO
+        (function() {
+            const canvas = document.getElementById('markerHiro');
+            const ctx = canvas.getContext('2d');
+            const size = 16, block = canvas.width / size;
+            const pattern = [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,0,1,1,1,0,0,1,1,1,0,1,0,1],
+                [1,0,1,0,1,0,1,0,0,1,0,1,0,1,0,1],
+                [1,0,1,0,1,1,1,0,0,1,1,1,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,0,1,1,1,0,0,1,1,1,0,1,0,1],
+                [1,0,1,0,1,0,1,0,0,1,0,1,0,1,0,1],
+                [1,0,1,0,1,1,1,0,0,1,1,1,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ];
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    ctx.fillStyle = pattern[r][c] === 1 ? '#000000' : '#ffffff';
+                    ctx.fillRect(c * block, r * block, block, block);
+                }
+            }
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, canvas.width, canvas.height);
+        })();
+
+        // MARKER KANJI
+        (function() {
+            const canvas = document.getElementById('markerKanji');
+            const ctx = canvas.getContext('2d');
+            const size = 16, block = canvas.width / size;
+            const pattern = [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,0,1,1,0,1,1,0,1,1,0,1,0,1],
+                [1,0,1,0,1,0,0,0,0,0,0,1,0,1,0,1],
+                [1,0,1,0,1,1,0,1,1,0,1,1,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,0,1,1,0,1,1,0,1,1,0,1,0,1],
+                [1,0,1,0,1,0,0,0,0,0,0,1,0,1,0,1],
+                [1,0,1,0,1,1,0,1,1,0,1,1,0,1,0,1],
+                [1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1],
+                [1,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+            ];
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    ctx.fillStyle = pattern[r][c] === 1 ? '#000000' : '#ffffff';
+                    ctx.fillRect(c * block, r * block, block, block);
+                }
+            }
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, canvas.width, canvas.height);
+        })();
+
+        // MARKER BARCODE 0
+        (function() {
+            const canvas = document.getElementById('markerBarcode0');
+            const ctx = canvas.getContext('2d');
+            const size = 3, block = canvas.width / size;
+            const pattern = [[1,0,1],[0,1,0],[1,0,1]];
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    ctx.fillStyle = pattern[r][c] === 1 ? '#000000' : '#ffffff';
+                    ctx.fillRect(c * block, r * block, block, block);
+                }
+            }
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeRect(0, 0, canvas.width, canvas.height);
+        })();
+    </script>
+
+</body>
+</html>
